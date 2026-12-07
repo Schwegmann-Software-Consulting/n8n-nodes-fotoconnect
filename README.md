@@ -131,8 +131,9 @@ from the contract the way `services/public_api/samples.py` builds them.
 ## What the owner has to do
 
 1. Choose where this repository lives and add a remote. `repository` and
-   `homepage` in `package.json` should then point there; `author` is set to
-   FotoConnect, support@foto-connect.com.
+   `homepage` in `package.json` should then point there. `author.email` is
+   the address of the npm account that owns the package: the n8n Creator
+   Portal verifies ownership by matching the two.
 2. For OAuth2 in n8n, register one client per n8n instance (the redirect URI
    is instance-specific), in the monorepo:
 
