@@ -4,6 +4,13 @@
 	"description": "n8n nodes for the FotoConnect public API v1: bookings, clients, quotes, invoices, calendar, messages and webhook triggers.",
 	"license": "MIT",
 	"homepage": "https://www.foto-connect.com",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/Schwegmann-Software-Consulting/n8n-nodes-fotoconnect.git"
+	},
+	"bugs": {
+		"url": "https://github.com/Schwegmann-Software-Consulting/n8n-nodes-fotoconnect/issues"
+	},
 	"keywords": [
 		"n8n-community-node-package",
 		"fotoconnect",
