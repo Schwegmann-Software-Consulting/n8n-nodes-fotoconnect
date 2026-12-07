@@ -1,0 +1,55 @@
+{
+	"name": "n8n-nodes-fotoconnect",
+	"version": "0.1.0",
+	"description": "n8n nodes for the FotoConnect public API v1: bookings, clients, quotes, invoices, calendar, messages and webhook triggers.",
+	"license": "MIT",
+	"homepage": "https://www.foto-connect.com",
+	"keywords": [
+		"n8n-community-node-package",
+		"fotoconnect",
+		"photographer",
+		"crm"
+	],
+	"author": {
+		"name": "FotoConnect",
+		"email": "support@foto-connect.com"
+	},
+	"scripts": {
+		"build": "n8n-node build",
+		"build:watch": "tsc --watch",
+		"dev": "n8n-node dev",
+		"lint": "n8n-node lint",
+		"lint:fix": "n8n-node lint --fix",
+		"typecheck": "tsc --noEmit -p tsconfig.test.json",
+		"test": "vitest run",
+		"release": "n8n-node release",
+		"prepublishOnly": "n8n-node prerelease"
+	},
+	"files": [
+		"dist"
+	],
+	"n8n": {
+		"n8nNodesApiVersion": 1,
+		"strict": true,
+		"credentials": [
+			"dist/credentials/FotoConnectApi.credentials.js",
+			"dist/credentials/FotoConnectOAuth2Api.credentials.js"
+		],
+		"nodes": [
+			"dist/nodes/FotoConnect/FotoConnect.node.js",
+			"dist/nodes/FotoConnectTrigger/FotoConnectTrigger.node.js"
+		]
+	},
+	"devDependencies": {
+		"@n8n/node-cli": "1.4.3",
+		"eslint": "9.32.0",
+		"n8n-workflow": "3.4.2",
+		"prettier": "3.6.2",
+		"release-it": "21.2.0",
+		"typescript": "5.9.2",
+		"vitest": "5.1.2"
+	},
+	"peerDependencies": {
+		"n8n-workflow": "*"
+	}
+}
