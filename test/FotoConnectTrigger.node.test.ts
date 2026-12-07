@@ -120,13 +120,18 @@ describe('switching the workflow on and off', () => {
 describe('a delivery', () => {
 	const body = Buffer.from(JSON.stringify(samples['booking.confirmed']));
 
-	function webhookContext(headers: IDataObject, raw: Buffer | undefined, events = ['booking.confirmed']) {
+	function webhookContext(
+		headers: IDataObject,
+		raw: Buffer | undefined,
+		events = ['booking.confirmed'],
+		parsedBody?: IDataObject,
+	) {
 		const response = { statusCode: 200, payload: undefined as unknown };
 		const fake = {
 			getWorkflowStaticData: () => ({ webhookId: 'wh-1', secret: VECTOR_SIGNING_INPUT }),
 			getRequestObject: () => ({ rawBody: raw }),
 			getHeaderData: () => headers,
-			getBodyData: () => JSON.parse(raw ? raw.toString() : '{}'),
+			getBodyData: () => parsedBody ?? JSON.parse(raw ? raw.toString() : '{}'),
 			getNodeParameter: (name: string) => ({ events })[name],
 			getResponseObject: () => ({
 				status(code: number) {
@@ -152,6 +157,42 @@ describe('a delivery', () => {
 		);
 		const result = await new FotoConnectTrigger().webhook.call(ctx);
 		expect(result.workflowData?.[0][0].json).toEqual(samples['booking.confirmed']);
+	});
+
+	it('emits only the signed bytes, never a differing parsed body', async () => {
+		const timestamp = now();
+		const confirmed = samples['booking.confirmed'] as IDataObject & { data: IDataObject };
+		const forged = { ...confirmed, data: { ...confirmed.data, price_total: 1 } };
+		const { ctx } = webhookContext(
+			{ 'x-fotoconnect-timestamp': timestamp, 'x-fotoconnect-signature': sign(VECTOR_SIGNING_INPUT, timestamp, body) },
+			body,
+			['booking.confirmed'],
+			forged,
+		);
+		const result = await new FotoConnectTrigger().webhook.call(ctx);
+		expect(result.workflowData?.[0][0].json).toEqual(samples['booking.confirmed']);
+		expect((result.workflowData?.[0][0].json.data as IDataObject).price_total).toBe(720);
+	});
+
+	it('refuses a replay outside the 300 second window', async () => {
+		const timestamp = String(Math.floor(Date.now() / 1000) - 301);
+		const { ctx, response } = webhookContext(
+			{ 'x-fotoconnect-timestamp': timestamp, 'x-fotoconnect-signature': sign(VECTOR_SIGNING_INPUT, timestamp, body) },
+			body,
+		);
+		expect(await new FotoConnectTrigger().webhook.call(ctx)).toEqual({ noWebhookResponse: true });
+		expect(response).toEqual({ statusCode: 401, payload: { error: 'signature_expired' } });
+	});
+
+	it('refuses signed bytes that are not a JSON object', async () => {
+		const timestamp = now();
+		const notJson = Buffer.from('not json');
+		const { ctx, response } = webhookContext(
+			{ 'x-fotoconnect-timestamp': timestamp, 'x-fotoconnect-signature': sign(VECTOR_SIGNING_INPUT, timestamp, notJson) },
+			notJson,
+		);
+		await new FotoConnectTrigger().webhook.call(ctx);
+		expect(response).toEqual({ statusCode: 400, payload: { error: 'delivery_not_json' } });
 	});
 
 	it('refuses a wrong signature with 401 and starts nothing', async () => {

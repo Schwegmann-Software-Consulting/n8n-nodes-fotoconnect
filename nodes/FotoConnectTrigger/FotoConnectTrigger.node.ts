@@ -37,6 +37,17 @@ export function neededScopes(events: string[]): string[] {
 	return [...needed];
 }
 
+/** The JSON object in the signed bytes, or null. */
+export function parseDelivery(raw: Buffer): IDataObject | null {
+	let parsed: unknown;
+	try {
+		parsed = JSON.parse(raw.toString('utf8'));
+	} catch {
+		return null;
+	}
+	return parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as IDataObject) : null;
+}
+
 function forget(data: SubscriptionData): void {
 	delete data.webhookId;
 	delete data.secret;
@@ -163,11 +174,17 @@ export class FotoConnectTrigger implements INodeType {
 			this.getResponseObject().status(401).json({ error: `signature_${check}` });
 			return { noWebhookResponse: true };
 		}
-		const body = this.getBodyData();
-		if (typeof body.event !== 'string' || !selectedEvents(this).includes(body.event)) {
+		// The delivery is parsed from exactly the bytes the signature covers;
+		// n8n's own parse of the request (getBodyData) is never used.
+		const delivery = parseDelivery(rawBody as Buffer);
+		if (delivery === null) {
+			this.getResponseObject().status(400).json({ error: 'delivery_not_json' });
+			return { noWebhookResponse: true };
+		}
+		if (typeof delivery.event !== 'string' || !selectedEvents(this).includes(delivery.event)) {
 			return {};
 		}
-		return { workflowData: [this.helpers.returnJsonArray(body)] };
+		return { workflowData: [this.helpers.returnJsonArray(delivery)] };
 	}
 }
 

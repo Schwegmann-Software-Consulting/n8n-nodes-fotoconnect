@@ -88,8 +88,17 @@ X-FotoConnect-Signature: v1=<hex(hmac_sha256(secret, timestamp + "." + body))>
 The trigger keeps the subscription's id and signing secret in the workflow's
 static data, recomputes the HMAC over the raw request body and refuses with
 401 a missing or wrong signature or a timestamp more than 300 seconds off.
-An event the node does not listen to is acknowledged without starting the
-workflow. A subscription that FotoConnect switched off (after a 410 or 50
+The output item is parsed from exactly those verified bytes; n8n's own parse
+of the body is never used. An event the node does not listen to is
+acknowledged without starting the workflow.
+
+Duplicates are not filtered: the signature stops forged deliveries and the
+timestamp stops replays older than 300 seconds, but the same signed delivery
+arriving twice within that window, or FotoConnect sending an event again
+after a delivery whose 2xx answer it did not receive (same event `id`, also
+in `X-FotoConnect-Delivery`), starts the workflow twice. A workflow that must
+not act twice deduplicates on the event `id` (for example with n8n's Remove
+Duplicates node across executions). A subscription that FotoConnect switched off (after a 410 or 50
 failed deliveries in a row) or whose events no longer match the node is
 deleted and created again on the next activation.
 
