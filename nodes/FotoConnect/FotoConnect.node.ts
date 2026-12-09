@@ -106,8 +106,9 @@ async function runOperation(this: IExecuteFunctions, i: number): Promise<IDataOb
 		const returnAll = this.getNodeParameter('returnAll', i) as boolean;
 		const limit = returnAll ? undefined : (this.getNodeParameter('limit', i) as number);
 		if (resource === 'event') {
-			const after = this.getNodeParameter('after', i) as number;
-			const eventTypes = this.getNodeParameter('eventTypes', i) as string[];
+			const filters = this.getNodeParameter('filters', i, {}) as IDataObject;
+			const after = typeof filters.after === 'number' ? filters.after : 0;
+			const eventTypes = Array.isArray(filters.eventTypes) ? (filters.eventTypes as string[]) : [];
 			return await listEvents.call(this, authentication, after, eventTypes, limit);
 		}
 		const qs: IDataObject = {};

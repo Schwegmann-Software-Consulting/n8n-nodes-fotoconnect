@@ -97,13 +97,6 @@ export class FotoConnectTrigger implements INodeType {
 				description:
 					'The events that start the workflow. The credential needs webhooks:manage and the read scope of each event.',
 			},
-			{
-				displayName:
-					'FotoConnect delivers only to https URLs on port 443 of a public host. Set WEBHOOK_URL of this n8n instance accordingly.',
-				name: 'notice',
-				type: 'notice',
-				default: '',
-			},
 		],
 	};
 

@@ -1,6 +1,6 @@
 {
 	"name": "n8n-nodes-fotoconnect",
-	"version": "0.1.1",
+	"version": "0.1.2",
 	"description": "n8n nodes for the FotoConnect public API v1: bookings, clients, quotes, invoices, calendar, messages and webhook triggers.",
 	"license": "MIT",
 	"homepage": "https://www.foto-connect.com",

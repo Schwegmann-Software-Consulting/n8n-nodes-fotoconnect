@@ -1,17 +1,97 @@
 # n8n-nodes-fotoconnect
 
-n8n community nodes for the FotoConnect public API v1 (work package INT-7 of
-`docs/app-integrations.md` in the platform monorepo).
+n8n community nodes for the [FotoConnect](https://www.foto-connect.com)
+public API v1: bookings, clients, quotes, invoices, calendar, messages and
+webhook triggers for photographers and videographers.
 
 - **FotoConnect** (action node): reads and writes a FotoConnect account.
 - **FotoConnect Trigger**: starts a workflow on an event. It creates a webhook
   subscription when the workflow is activated, deletes it when the workflow is
   deactivated, and checks the signature of every delivery.
 
+## Installation
+
+In n8n, open **Settings → Community Nodes**, choose **Install**, enter
+`n8n-nodes-fotoconnect` and confirm. The nodes "FotoConnect" and
+"FotoConnect Trigger" then appear in the node panel. See n8n's
+[community nodes installation guide](https://docs.n8n.io/integrations/community-nodes/installation/)
+for details.
+
+The trigger needs an n8n instance that FotoConnect can reach: FotoConnect
+delivers only to `https` URLs on port 443 of a public host. On a self-hosted
+instance set the environment variable `WEBHOOK_URL` to that public address
+(for example `https://n8n.example.com/`, usually behind a reverse proxy) and
+restart n8n. n8n Cloud needs no setup.
+
+## Usage examples
+
+### Find a client by e-mail address
+
+Node **FotoConnect**, resource **Client**, operation **Get Many**:
+
+| Input | Value |
+| --- | --- |
+| Credential | FotoConnect API (token with scope `clients:read`) |
+| Return All | off |
+| Limit | 1 |
+| Filters → Email | `anna@example.com` |
+
+Output: one item per client found, for example
+
+```json
+{
+  "id": "01939a00-0000-7000-8000-000000000001",
+  "display_name": "Beispiel GmbH",
+  "type": "company",
+  "sources": ["booking"]
+}
+```
+
+No item when no client has this address.
+
+### Post confirmed bookings to Slack
+
+Node **FotoConnect Trigger**, Events **booking.confirmed** (token scopes
+`webhooks:manage` and `bookings:read`), followed by a Slack node. Each
+confirmed booking starts the workflow with one item:
+
+```json
+{
+  "id": "01939a00-0000-7000-8000-000000000101",
+  "event": "booking.confirmed",
+  "sequence": 2,
+  "occurred_at": "2027-03-01T09:30:00Z",
+  "resource_type": "booking",
+  "data": {
+    "id": "01939a00-0000-7000-8000-000000000010",
+    "status": "confirmed",
+    "title": "Firmenportraits",
+    "booked_date": "2027-03-15",
+    "start_time": "10:00:00",
+    "end_time": "14:00:00",
+    "location": "Osnabrück",
+    "price_total": 720.0,
+    "currency": "EUR",
+    "client_id": "01939a00-0000-7000-8000-000000000001",
+    "project_id": "01939a00-0000-7000-8000-000000000003"
+  }
+}
+```
+
+`data` holds the booking with all fields of Booking → Get (shortened here).
+The Slack message can use, for example, `{{ $json.data.title }}` and
+`{{ $json.data.booked_date }}`.
+
+### Read the event log since the last run
+
+Node **FotoConnect**, resource **Event**, operation **Get Many**, Return All
+on, Filters → After Sequence set to the last `sequence` the workflow
+processed and Filters → Event Types to the events of interest. Output: one
+item per event in order of `sequence`.
+
 ## What is supported
 
-Only operations of the API contract (`contract/public-api-v1.json`, copied
-from `docs/contracts/public-api-v1.json` of the monorepo at commit `b43fd41`).
+Only operations of the published API contract (`contract/public-api-v1.json`).
 
 | Resource | Operations | API |
 | --- | --- | --- |
@@ -39,9 +119,8 @@ Not offered:
 
 - `POST /api/v1/busy-blocks`: only a calendar connection of FotoConnect may
   call it.
-- Create client, create project or request, create invoice draft: the
-  contract has no such operations yet (section 8.4 of the concept lists them;
-  the API v1 does not).
+- Create client, create project or request, create invoice draft: the API
+  v1 has no such operations yet.
 
 Behaviour worth knowing:
 
@@ -72,9 +151,12 @@ FotoConnect, Integrations, API access. Scopes as needed; the trigger needs
 `https://api.foto-connect.com/api/oauth/token`, client authentication with
 HTTP Basic. It asks for `bookings:read bookings:write clients:read quotes:read
 quotes:write invoices:read payments:read galleries:read reviews:read
-messages:read calendar:read calendar:write webhooks:manage`. The user enters
-the client id and secret of a registered client (see below). Always the
-production hosts; staging is reached with a personal token.
+messages:read calendar:read calendar:write webhooks:manage`. The credential
+takes the client id and secret of an OAuth client that FotoConnect registers
+for your n8n instance's redirect URL
+(`https://<n8n-host>/rest/oauth2-credential/callback`); ask FotoConnect
+support for one. Without such a client, use a personal access token. Always
+the production hosts; staging is reached with a personal token.
 
 ## Webhook delivery and signature
 
@@ -102,9 +184,7 @@ Duplicates node across executions). A subscription that FotoConnect switched off
 failed deliveries in a row) or whose events no longer match the node is
 deleted and created again on the next activation.
 
-FotoConnect delivers only to `https` on port 443 of a public host. The n8n
-instance therefore needs `WEBHOOK_URL` set to such an address (behind a
-reverse proxy for a self-hosted instance).
+See [Installation](#installation) for the address n8n needs for deliveries.
 
 ## Development
 
@@ -125,35 +205,4 @@ Pinned dev dependencies: `@n8n/node-cli` 1.4.3, `n8n-workflow` 3.4.2,
 
 The tests answer every request from a fake that also fails any request whose
 method and path are not in `contract/public-api-v1.json`.
-`contract/webhook-samples.json` holds the sample delivery of each event, built
-from the contract the way `services/public_api/samples.py` builds them.
-
-## What the owner has to do
-
-1. Choose where this repository lives and add a remote. `repository` and
-   `homepage` in `package.json` should then point there. `author.email` is
-   the address of the npm account that owns the package: the n8n Creator
-   Portal verifies ownership by matching the two.
-2. For OAuth2 in n8n, register one client per n8n instance (the redirect URI
-   is instance-specific), in the monorepo:
-
-   ```bash
-   cd fotoconnect-backend
-   python -m scripts.register_api_client --name "n8n (<instance>)" \
-     --redirect-uri https://<n8n-host>/rest/oauth2-credential/callback \
-     --scopes bookings:read bookings:write clients:read quotes:read quotes:write \
-       invoices:read payments:read galleries:read reviews:read messages:read \
-       calendar:read calendar:write webhooks:manage
-   ```
-
-   The script prints client id and secret once; they go into the n8n
-   credential, never into this repository. With personal access tokens no
-   registration is needed.
-3. Publishing: n8n requires community nodes to be published from GitHub
-   Actions with npm provenance (`.github/workflows/publish.yml`, run by a
-   version tag; set up npm Trusted Publishing for the repository first). Then
-   apply for verification in the n8n Creator Portal for n8n Cloud. Nothing
-   has been published.
-4. One end-to-end run against a staging account (acceptance of INT-7):
-   activate a trigger on `booking.confirmed`, confirm a booking, check the
-   item; deactivate and check that the subscription is gone.
+`contract/webhook-samples.json` holds the sample delivery of each event.

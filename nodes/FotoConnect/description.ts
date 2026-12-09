@@ -162,22 +162,30 @@ const filterProperties: INodeProperties[] = RESOURCES.filter((resource) => resou
 
 const eventProperties: INodeProperties[] = [
 	{
-		displayName: 'After Sequence',
-		name: 'after',
-		type: 'number',
-		typeOptions: { minValue: 0 },
-		default: 0,
-		description: 'Only events with a sequence number above this one; pass the last sequence seen to continue',
+		displayName: 'Filters',
+		name: 'filters',
+		type: 'collection',
+		placeholder: 'Add Filter',
+		default: {},
 		displayOptions: { show: { resource: ['event'], operation: ['getAll'] } },
-	},
-	{
-		displayName: 'Event Types',
-		name: 'eventTypes',
-		type: 'multiOptions',
-		options: EVENT_OPTIONS,
-		default: [],
-		description: 'Only events of these types; none selected returns every type the credential can read',
-		displayOptions: { show: { resource: ['event'], operation: ['getAll'] } },
+		options: [
+			{
+				displayName: 'After Sequence',
+				name: 'after',
+				type: 'number',
+				typeOptions: { minValue: 0 },
+				default: 0,
+				description: 'Only events with a sequence number above this one; pass the last sequence seen to continue',
+			},
+			{
+				displayName: 'Event Types',
+				name: 'eventTypes',
+				type: 'multiOptions',
+				options: EVENT_OPTIONS,
+				default: [],
+				description: 'Only events of these types; none selected returns every type the credential can read',
+			},
+		],
 	},
 ];
 

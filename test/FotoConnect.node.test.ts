@@ -150,8 +150,7 @@ describe('the operations', () => {
 				resource: 'event',
 				operation: 'getAll',
 				returnAll: true,
-				after: 4,
-				eventTypes: ['booking.confirmed', 'invoice.paid'],
+				filters: { after: 4, eventTypes: ['booking.confirmed', 'invoice.paid'] },
 			},
 			api,
 		);
